@@ -1,6 +1,6 @@
 # Guild Name Forge
 
-**Use it now:** https://newman3000.github.io/guild-name-forge/
+**Use it now:** https://names.tyriantools.com/
 
 A single-page tool for spelling English words in Guild Wars guild tags and character names using Korean (Hangul) syllables and numbers that look like Latin letters, e.g. `대347` → CHEAT, `트둥` → ECTO, `쓰esmer` → Mesmer.
 
@@ -50,6 +50,6 @@ These are marked "✓ Seen in game" in the library. Japanese and Chinese account
 
 ## Hosting
 
-The site is plain HTML with no build step or server. GitHub Pages publishes it from the `main` branch, so pushing to `main` updates https://newman3000.github.io/guild-name-forge/. The guild-only version is at https://newman3000.github.io/guild-name-forge/guild-names.html.
+The site is plain HTML with no build step or server. GitHub Pages publishes it from the `main` branch, so pushing to `main` updates https://names.tyriantools.com/. The guild-only version is at https://names.tyriantools.com/guild-names.html.
 
 Library marks and additions are saved per browser and per site address, so they don't follow you between devices or addresses.
