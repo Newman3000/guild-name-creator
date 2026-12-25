@@ -1,4 +1,4 @@
-# Guild Name Forge
+# Guild Name Creator
 
 **Use it now:** https://names.tyriantools.com/
 
