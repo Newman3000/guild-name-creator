@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hangul guild name finder</title>
+<meta name="description" content="Turn English words into Guild Wars guild names and tags using Korean, Japanese or Chinese characters that look like Latin letters.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Alegreya+Sans:wght@400;500;700&family=Noto+Sans+KR:wght@500;700&family=Noto+Sans+JP:wght@500;700&family=Noto+Sans+TC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f0eb,#0e1420);--panel:light-dark(#ffffff,#172038);--ink:light-dark(#191c25,#e8ebf3);--mute:light-dark(#596073,#9aa4bc);--line:light-dark(#dad6cc,#28334f);--red:light-dark(#b3302a,#e8594b);--blue:light-dark(#2451a3,#93b6ff);--plate:#0a0e17;--warn:light-dark(#8a5a00,#f0c060)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Cinzel,Georgia,serif;line-height:1.05;margin:0}
+.k{font-family:"Noto Sans KR","Alegreya Sans",sans-serif}
+body[data-lang=ja] .k,body[data-lang=ja] .pv,body[data-lang=ja] td.gl{font-family:"Noto Sans JP","Noto Sans KR",sans-serif}
+body[data-lang=zh] .k,body[data-lang=zh] .pv,body[data-lang=zh] td.gl{font-family:"Noto Sans TC","Noto Sans KR",sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:8em!important;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{background:#121a2e;color:#e8ebf3;padding:36px 0 30px;border-bottom:4px solid var(--red)}
+.top h1{font-size:clamp(32px,5vw,50px)}
+.top p{color:#aab3cb;margin:10px 0 22px;max-width:62ch}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+#word{flex:1 1 320px;padding:14px 16px;font-size:22px;border-radius:10px;border:2px solid #34416a;background:#0a0f1c;color:#fff}
+.seg{display:inline-flex;border:2px solid #34416a;border-radius:10px;overflow:hidden}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{padding:11px 16px;cursor:pointer;min-height:44px;display:flex;align-items:center;color:#c8d0e6}
+.seg input:checked+label{background:var(--red);color:#fff}
+.seg input:focus-visible+label{outline:3px solid #93b6ff;outline-offset:-3px}
+.opts{margin-top:14px;gap:18px;color:#c8d0e6}
+.opts label{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
+.opts input[type=checkbox]{width:20px;height:20px;accent-color:#e8594b}
+.opts select{background:#0a0f1c;border:2px solid #34416a;border-radius:8px;padding:8px 10px;color:#fff}
+.gtag{margin-top:14px;gap:12px;color:#c8d0e6}.gtag[hidden]{display:none}
+#gtag{width:150px;padding:10px 12px;border-radius:8px;border:2px solid #34416a;background:#0a0f1c;color:#fff;text-transform:uppercase}
+.gtag span{font-size:15px;color:#8f99b4}
+.rules{margin:10px 0 4px;color:#c8d0e6;font-size:15px;max-width:80ch}.rules b{color:#fff}
+.opts label.off{opacity:.45;cursor:not-allowed}
+.ex{margin-top:6px;gap:8px;font-size:15px;color:#8f99b4}
+.ex button{background:none;border:1px solid #34416a;color:#c8d0e6;border-radius:999px;padding:6px 14px;min-height:36px;cursor:pointer}
+.ex button:hover{border-color:#e8594b}
+</style>
+<header class="top">
+  <div class="wrap">
+    <h1>Hangul guild name finder</h1>
+    <p>Type a guild name or tag and get versions spelled with Korean, Japanese or Traditional Chinese characters (and, for Korean, numbers) that pass for English letters. Pick the language of the account making the guild. Guild names are capped at 31 characters, tags at 4.</p>
+    <div class="row">
+      <input id="word" type="text" value="gold sellers inc" autocomplete="off" spellcheck="false" aria-label="English word or name">
+      <div class="seg" role="radiogroup" aria-label="Account language">
+        <input type="radio" name="lang" id="lang-ko" value="ko" checked><label for="lang-ko">Korean</label>
+        <input type="radio" name="lang" id="lang-ja" value="ja"><label for="lang-ja">Japanese</label>
+        <input type="radio" name="lang" id="lang-zh" value="zh"><label for="lang-zh">Trad. Chinese (Taiwan)</label>
+      </div>
+      <div class="seg" role="radiogroup" aria-label="What you're making">
+        <input type="radio" name="mode" id="mode-guild" value="guild" checked><label for="mode-guild">Guild name</label>
+        <input type="radio" name="mode" id="mode-tag" value="tag"><label for="mode-tag">Guild tag</label>
+      </div>
+    </div>
+    <div class="row gtag" id="gtagrow">
+      <label for="gtag">Tag for this guild</label>
+      <input id="gtag" type="text" maxlength="12" autocomplete="off" spellcheck="false" placeholder="e.g. gsi">
+      <span>Blank uses the guild's initials. Tags are 2 to 4 characters.</span>
+    </div>
+    <div class="row opts">
+      <label id="opt-num-l"><input type="checkbox" id="opt-num" checked> Use numbers</label>
+      <label id="opt-stack-l"><input type="checkbox" id="opt-stack" checked> Stacked characters</label>
+      <label><input type="checkbox" id="opt-weak"> Include "needs testing" look-alikes</label>
+      <label>Sort <select id="sort"><option value="best">Best match</option><option value="han">Most Korean</option><option value="short">Shortest</option></select></label>
+    </div>
+    <p class="rules" id="rules"></p>
+    <div class="row ex" id="examples">Try:</div>
+  </div>
+</header>
+
+<style>
+.res{padding:28px 0 8px}
+.res h2{font-size:28px;margin-bottom:6px}
+#status{color:var(--mute);margin:0 0 16px}
+#out{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.plate{background:var(--plate);padding:18px 16px;display:flex;align-items:center;gap:10px;min-height:76px}
+.pv{font-family:"Noto Sans KR",Verdana,sans-serif;font-size:24px;color:#f2f4f8;letter-spacing:.01em;text-shadow:0 1px 2px #000}
+.pv .tg{color:#b9d2ff}
+.card .b{padding:12px 14px;display:flex;flex-direction:column;gap:10px;flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:14px;border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.chip .k{font-weight:700}
+.chip.w{border-color:var(--warn);color:var(--warn)}
+.chip.g{border-color:var(--blue)}
+.ft{display:flex;justify-content:space-between;align-items:center;margin-top:auto;color:var(--mute);font-size:14px}
+.cp{background:var(--red);color:#fff;border:0;border-radius:8px;padding:8px 16px;min-height:40px;cursor:pointer;font-weight:700}
+.long{color:var(--warn);font-weight:700}
+</style>
+<main class="wrap">
+  <section class="res" aria-live="polite">
+    <h2>Suggestions</h2>
+    <p id="status"></p>
+    <div id="out"></div>
+  </section>
+
+<style>
+.lib{padding:40px 0 60px}
+.lib h2{font-size:28px}
+.lib>p{color:var(--mute);margin:8px 0 18px;max-width:70ch}
+.add{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px;align-items:end;margin-bottom:18px}
+.add label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+.add input[type=text],.add select{padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);min-height:44px}
+.add .cb{flex-direction:row;align-items:center;gap:8px;min-height:44px}
+.add .cb input{width:20px;height:20px}
+.add button{background:var(--blue);color:light-dark(#fff,#0e1420);border:0;border-radius:8px;min-height:44px;font-weight:700;cursor:pointer}
+#addmsg{grid-column:1/-1;margin:0;font-size:14px;color:var(--warn)}
+#libq{width:100%;max-width:360px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);min-height:44px;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:14px;color:var(--mute);font-weight:500}
+td.gl{font-family:"Noto Sans KR",sans-serif;font-size:22px;font-weight:700}
+.st{display:inline-flex;gap:4px;flex-wrap:wrap}
+.st button{border:1px solid var(--line);background:none;border-radius:6px;padding:4px 10px;min-height:36px;cursor:pointer;font-size:14px}
+.st button[aria-pressed=true].ok{background:var(--blue);color:light-dark(#fff,#0e1420);border-color:var(--blue)}
+.st button[aria-pressed=true].no{background:var(--red);color:#fff;border-color:var(--red)}
+.del{background:none;border:0;color:var(--red);cursor:pointer;min-height:36px;font-size:14px;text-decoration:underline}
+.weak{color:var(--warn)}
+#store{font-size:14px;color:var(--mute);margin-top:12px}
+</style>
+  <section class="lib">
+    <h2>Look-alike library</h2>
+    <p>Every substitution the finder uses for the selected language. ⚠ marks Japanese or Chinese characters outside that account's standard character set (Shift-JIS or Big5): the game may refuse them, so test before relying on one. Stacked characters read top to bottom (둥 is C over T over O) and are shown as C/T/O. Mark the ones you've checked in game: anything marked "Doesn't work" is left out of suggestions, and "Works" promotes a "needs testing" one to always-on. Add your own finds below.</p>
+    <form class="add" id="addform">
+      <label><span id="add-gl">Korean or number</span><input type="text" id="add-g" maxlength="4" class="k" placeholder="e.g. 퍼" autocomplete="off"></label>
+      <label>Reads as (letters or a number)<input type="text" id="add-r" maxlength="8" placeholder="e.g. PH or 7" autocomplete="off"></label>
+      <label>How good it looks<select id="add-q"><option value="s">Strong</option><option value="w">Needs testing</option></select></label>
+      <label class="cb"><input type="checkbox" id="add-lc"> Looks lowercase</label>
+      <button type="submit">Add look-alike</button>
+      <p id="addmsg" role="status"></p>
+    </form>
+    <div class="row" style="gap:16px;margin-bottom:12px"><input id="libq" type="search" placeholder="Filter by character or letters" aria-label="Filter library" style="margin:0"><label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="lib-stack" style="width:20px;height:20px"> Show stacked characters (<span id="stackn"></span>)</label></div>
+    <table class="stack"><thead><tr><th>Character</th><th>Reads as</th><th>Kind</th><th>Look</th><th>In game</th><th></th></tr></thead><tbody id="libbody"></tbody></table>
+    <p id="store">Saving locally in this browser.</p>
+  </section>
+</main>
+
+<script>
+{
+const BUILT=[
+['대','CH','s'],['데','CH','w'],['애','OH','s'],['에','OH','w'],['매','OH','w'],['매','DH','w'],
+['이','OI','s',1],['이','OL','s',1],['시','AI','s'],['시','AL','s'],['니','LI','s'],['디','CI','s'],['디','CL','s',1],
+['티','EI','s'],['티','EL','s'],['태','EH','s'],['새','AH','s'],['야','OF','s',1],['샤','AF','w'],['미','OL','w'],['미','DI','w'],
+['개','TH','w'],['피','II','w'],['뜨','CC','w'],['띠','CCI','w'],
+['트','E','s'],['슈','A','s'],['스','A','s'],['므','O','s'],['므','D','s'],['으','O','s',1],['드','C','s'],['느','L','s'],['쓰','M','s'],
+['크','E','w'],['프','I','w'],['고','Z','w'],['응','B','w'],['응','ATE','w'],
+['1','L','s',1,'n'],['1','I','s',1,'n'],['2','Z','s',0,'n'],['3','E','s',0,'n'],['4','A','s',0,'n'],['5','S','s',0,'n'],
+['6','G','w',0,'n'],['6','B','w',0,'n'],['7','T','s',0,'n'],['8','B','s',0,'n'],['9','G','w',1,'n'],['8','ATE','w',0,'n']
+].map(([g,r,q,lc,k])=>({id:'b:'+g+':'+r,g,r,q,lc:!!lc,k:k||'h',b:1}));
+
+// Stacked syllables, generated from jamo shapes: initial on top, vowel, final underneath.
+// Unicode: 0xAC00 + (initial*21 + vowel)*28 + final
+const INI={2:[['L','s']],3:[['C','s']],6:[['O','s'],['D','s']],9:[['A','s']],10:[['M','s']],11:[['O','s']],15:[['E','w']],16:[['E','s']],0:[['T','w']],17:[['I','w']]};
+const FIN={4:[['L','s']],7:[['C','s']],16:[['O','s'],['D','s']],19:[['A','s']],20:[['M','s']],21:[['O','s']],24:[['E','w']],25:[['E','s']],1:[['T','w']],26:[['I','w']]};
+const VOW={18:[['','s']],13:[['T','s']],0:[['T','w']],20:[['I','s'],['L','s']],1:[['H','s']],2:[['F','s']]};
+const STACK=[];{
+  const have=new Set(BUILT.map(m=>m.g+':'+m.r));
+  for(const i in INI)for(const v in VOW)for(const f of [0,...Object.keys(FIN)]){
+    const horiz=v==18||v==13;
+    if(f==0&&!(v==13||v==0))continue; // plain pairs/singles are already in the main list
+    const g=String.fromCharCode(0xAC00+(+i*21+ +v)*28+ +f);
+    for(const [a,qa] of INI[i])for(const [b,qb] of VOW[v])for(const [c,qc] of (f==0?[['','s']]:FIN[f])){
+      const r=a+b+c;if(r.length<2||have.has(g+':'+r))continue;
+      const disp=horiz?[a,b,c].filter(Boolean).join('/'):a+b+'/'+c;
+      const q=[qa,qb,qc].includes('w')||!horiz?'w':'s';
+      const pair=v==0&&f==0; // ㅏ reads as a lowercase t beside the consonant: 아 = ot, 나 = Lt
+      STACK.push({id:'s:'+g+':'+r,g,r,q,lc:pair,k:pair?'h':'s',b:1,disp:pair?a+'t':disp});
+    }
+  }
+}
+
+// Japanese and Chinese look-alikes (generated by gen_cjk.py). Each is checked against the account's character set:
+// x:1 = outside it (the game may refuse it), seen:1 = confirmed in a real in-game name, dig:1 = stands in for a number.
+const CJK=[{"id": "h:ja:口:O", "g": "口", "r": "O", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:口:O", "g": "口", "r": "O", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:口:D", "g": "口", "r": "D", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:口:D", "g": "口", "r": "D", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:〇:O", "g": "〇", "r": "O", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "hx:zh:〇:O", "g": "〇", "r": "O", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"], "x": 1}, {"id": "h:ja:工:I", "g": "工", "r": "I", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:工:I", "g": "工", "r": "I", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:丨:I", "g": "丨", "r": "I", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "hx:zh:丨:I", "g": "丨", "r": "I", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"], "x": 1}, {"id": "h:ja:丨:L", "g": "丨", "r": "L", "q": "s", "lc": true, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "hx:zh:丨:L", "g": "丨", "r": "L", "q": "w", "lc": true, "k": "h", "b": 1, "langs": ["zh"], "x": 1}, {"id": "h:ja:凵:U", "g": "凵", "r": "U", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:凵:U", "g": "凵", "r": "U", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "hx:ja:丩:U", "g": "丩", "r": "U", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"], "x": 1}, {"id": "hx:zh:丩:U", "g": "丩", "r": "U", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"], "x": 1}, {"id": "hx:ja:丫:Y", "g": "丫", "r": "Y", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"], "x": 1}, {"id": "h:zh:丫:Y", "g": "丫", "r": "Y", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:乙:Z", "g": "乙", "r": "Z", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:乙:Z", "g": "乙", "r": "Z", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:匚:C", "g": "匚", "r": "C", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:匚:C", "g": "匚", "r": "C", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:匸:C", "g": "匸", "r": "C", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "hx:zh:匸:C", "g": "匸", "r": "C", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"], "x": 1}, {"id": "h:ja:丁:T", "g": "丁", "r": "T", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:丁:T", "g": "丁", "r": "T", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:干:T", "g": "干", "r": "T", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:干:T", "g": "干", "r": "T", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:十:T", "g": "十", "r": "T", "q": "s", "lc": true, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:十:T", "g": "十", "r": "T", "q": "s", "lc": true, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:卜:T", "g": "卜", "r": "T", "q": "s", "lc": true, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:卜:T", "g": "卜", "r": "T", "q": "s", "lc": true, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:七:T", "g": "七", "r": "T", "q": "s", "lc": true, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:七:T", "g": "七", "r": "T", "q": "s", "lc": true, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:亅:J", "g": "亅", "r": "J", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "hx:zh:亅:J", "g": "亅", "r": "J", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"], "x": 1}, {"id": "h:ja:丁:J", "g": "丁", "r": "J", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:丁:J", "g": "丁", "r": "J", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:了:J", "g": "了", "r": "J", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:了:J", "g": "了", "r": "J", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "hx:ja:刁:J", "g": "刁", "r": "J", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"], "x": 1}, {"id": "h:zh:刁:J", "g": "刁", "r": "J", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:尸:P", "g": "尸", "r": "P", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:尸:P", "g": "尸", "r": "P", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:卩:P", "g": "卩", "r": "P", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "hx:zh:卩:P", "g": "卩", "r": "P", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"], "x": 1}, {"id": "h:ja:戸:P", "g": "戸", "r": "P", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "hx:zh:戸:P", "g": "戸", "r": "P", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"], "x": 1}, {"id": "h:ja:八:A", "g": "八", "r": "A", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:八:A", "g": "八", "r": "A", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:入:A", "g": "入", "r": "A", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:入:A", "g": "入", "r": "A", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:人:A", "g": "人", "r": "A", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:人:A", "g": "人", "r": "A", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:介:A", "g": "介", "r": "A", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:介:A", "g": "介", "r": "A", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:丹:A", "g": "丹", "r": "A", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:丹:A", "g": "丹", "r": "A", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:凡:A", "g": "凡", "r": "A", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:凡:A", "g": "凡", "r": "A", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:厶:A", "g": "厶", "r": "A", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "hx:zh:厶:A", "g": "厶", "r": "A", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"], "x": 1}, {"id": "hx:ja:亼:A", "g": "亼", "r": "A", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"], "x": 1}, {"id": "hx:zh:亼:A", "g": "亼", "r": "A", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"], "x": 1}, {"id": "hx:ja:卄:H", "g": "卄", "r": "H", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"], "x": 1}, {"id": "h:zh:卄:H", "g": "卄", "r": "H", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:廾:H", "g": "廾", "r": "H", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:廾:H", "g": "廾", "r": "H", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:廿:H", "g": "廿", "r": "H", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:廿:H", "g": "廿", "r": "H", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:几:N", "g": "几", "r": "N", "q": "s", "lc": true, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:几:N", "g": "几", "r": "N", "q": "s", "lc": true, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:冂:N", "g": "冂", "r": "N", "q": "s", "lc": true, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "hx:zh:冂:N", "g": "冂", "r": "N", "q": "w", "lc": true, "k": "h", "b": 1, "langs": ["zh"], "x": 1}, {"id": "h:ja:冖:N", "g": "冖", "r": "N", "q": "w", "lc": true, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "hx:zh:冖:N", "g": "冖", "r": "N", "q": "w", "lc": true, "k": "h", "b": 1, "langs": ["zh"], "x": 1}, {"id": "h:ja:乂:X", "g": "乂", "r": "X", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:乂:X", "g": "乂", "r": "X", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:又:X", "g": "又", "r": "X", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:又:X", "g": "又", "r": "X", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:乃:B", "g": "乃", "r": "B", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:乃:B", "g": "乃", "r": "B", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:日:B", "g": "日", "r": "B", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:日:B", "g": "日", "r": "B", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:巨:E", "g": "巨", "r": "E", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:巨:E", "g": "巨", "r": "E", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:三:E", "g": "三", "r": "E", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:三:E", "g": "三", "r": "E", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "hx:ja:乇:E", "g": "乇", "r": "E", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"], "x": 1}, {"id": "h:zh:乇:E", "g": "乇", "r": "E", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "hx:ja:彐:E", "g": "彐", "r": "E", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"], "x": 1}, {"id": "hx:zh:彐:E", "g": "彐", "r": "E", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"], "x": 1}, {"id": "hx:ja:乚:L", "g": "乚", "r": "L", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"], "x": 1}, {"id": "hx:zh:乚:L", "g": "乚", "r": "L", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"], "x": 1}, {"id": "h:ja:匕:L", "g": "匕", "r": "L", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:匕:L", "g": "匕", "r": "L", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:己:S", "g": "己", "r": "S", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:己:S", "g": "己", "r": "S", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:弓:S", "g": "弓", "r": "S", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:弓:S", "g": "弓", "r": "S", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:尺:R", "g": "尺", "r": "R", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:尺:R", "g": "尺", "r": "R", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:厂:R", "g": "厂", "r": "R", "q": "s", "lc": true, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:厂:R", "g": "厂", "r": "R", "q": "s", "lc": true, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:广:R", "g": "广", "r": "R", "q": "w", "lc": true, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "hx:zh:广:R", "g": "广", "r": "R", "q": "w", "lc": true, "k": "h", "b": 1, "langs": ["zh"], "x": 1}, {"id": "h:ja:爪:M", "g": "爪", "r": "M", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:爪:M", "g": "爪", "r": "M", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:冊:M", "g": "冊", "r": "M", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:冊:M", "g": "冊", "r": "M", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:山:W", "g": "山", "r": "W", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:山:W", "g": "山", "r": "W", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:卅:W", "g": "卅", "r": "W", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:卅:W", "g": "卅", "r": "W", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:刀:D", "g": "刀", "r": "D", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:刀:D", "g": "刀", "r": "D", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:下:F", "g": "下", "r": "F", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "h:zh:下:F", "g": "下", "r": "F", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"]}, {"id": "h:ja:〇:0", "g": "〇", "r": "0", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["ja"], "dig": 1}, {"id": "hx:zh:〇:0", "g": "〇", "r": "0", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"], "x": 1, "dig": 1}, {"id": "h:ja:口:0", "g": "口", "r": "0", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"], "dig": 1}, {"id": "h:zh:口:0", "g": "口", "r": "0", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"], "dig": 1}, {"id": "h:ja:丨:1", "g": "丨", "r": "1", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["ja"], "dig": 1}, {"id": "hx:zh:丨:1", "g": "丨", "r": "1", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"], "x": 1, "dig": 1}, {"id": "h:ja:工:1", "g": "工", "r": "1", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"], "dig": 1}, {"id": "h:zh:工:1", "g": "工", "r": "1", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"], "dig": 1}, {"id": "h:ja:己:2", "g": "己", "r": "2", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"], "dig": 1}, {"id": "h:zh:己:2", "g": "己", "r": "2", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"], "dig": 1}, {"id": "h:ja:乙:2", "g": "乙", "r": "2", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"], "dig": 1}, {"id": "h:zh:乙:2", "g": "乙", "r": "2", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"], "dig": 1}, {"id": "hx:ja:彐:3", "g": "彐", "r": "3", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"], "x": 1, "dig": 1}, {"id": "hx:zh:彐:3", "g": "彐", "r": "3", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"], "x": 1, "dig": 1}, {"id": "h:ja:了:7", "g": "了", "r": "7", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"], "dig": 1}, {"id": "h:zh:了:7", "g": "了", "r": "7", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"], "dig": 1}, {"id": "hx:ja:刁:7", "g": "刁", "r": "7", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"], "x": 1, "dig": 1}, {"id": "h:zh:刁:7", "g": "刁", "r": "7", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["zh"], "dig": 1}, {"id": "j:ja:ア:P", "g": "ア", "r": "P", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["ja"], "seen": 1}, {"id": "j:ja:ァ:P", "g": "ァ", "r": "P", "q": "w", "lc": true, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "j:ja:ロ:O", "g": "ロ", "r": "O", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "j:ja:ロ:D", "g": "ロ", "r": "D", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "j:ja:エ:I", "g": "エ", "r": "I", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "j:ja:レ:L", "g": "レ", "r": "L", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "j:ja:レ:V", "g": "レ", "r": "V", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "j:ja:メ:X", "g": "メ", "r": "X", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["ja"], "seen": 1}, {"id": "j:ja:ト:T", "g": "ト", "r": "T", "q": "s", "lc": true, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "j:ja:ナ:T", "g": "ナ", "r": "T", "q": "w", "lc": true, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "j:ja:テ:T", "g": "テ", "r": "T", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "j:ja:セ:T", "g": "セ", "r": "T", "q": "w", "lc": true, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "j:ja:ス:A", "g": "ス", "r": "A", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "j:ja:ム:A", "g": "ム", "r": "A", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "j:ja:ハ:A", "g": "ハ", "r": "A", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "j:ja:チ:F", "g": "チ", "r": "F", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["ja"], "seen": 1}, {"id": "j:ja:キ:F", "g": "キ", "r": "F", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "j:ja:ヨ:E", "g": "ヨ", "r": "E", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "j:ja:ヒ:E", "g": "ヒ", "r": "E", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "j:ja:コ:D", "g": "コ", "r": "D", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "j:ja:ケ:K", "g": "ケ", "r": "K", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "j:ja:ソ:V", "g": "ソ", "r": "V", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "j:ja:し:L", "g": "し", "r": "L", "q": "w", "lc": true, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "j:ja:ル:N", "g": "ル", "r": "N", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "j:ja:リ:U", "g": "リ", "r": "U", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "j:ja:り:U", "g": "り", "r": "U", "q": "w", "lc": true, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "j:ja:サ:H", "g": "サ", "r": "H", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "j:ja:イ:T", "g": "イ", "r": "T", "q": "w", "lc": true, "k": "h", "b": 1, "langs": ["ja"]}, {"id": "j:ja:イ:1", "g": "イ", "r": "1", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"], "dig": 1}, {"id": "j:ja:ロ:0", "g": "ロ", "r": "0", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"], "dig": 1}, {"id": "j:ja:フ:7", "g": "フ", "r": "7", "q": "s", "lc": false, "k": "h", "b": 1, "langs": ["ja"], "dig": 1}, {"id": "j:ja:ワ:7", "g": "ワ", "r": "7", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"], "dig": 1}, {"id": "j:ja:ろ:3", "g": "ろ", "r": "3", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"], "dig": 1}, {"id": "j:ja:ヨ:3", "g": "ヨ", "r": "3", "q": "w", "lc": false, "k": "h", "b": 1, "langs": ["ja"], "dig": 1}];
+const HAN=CJK,KANA=[];
+BUILT.forEach(m=>m.langs=['ko']);
+// confirmed in real in-game names: Kamadan 1 P 트 R 드 트 N T [K슈쓰슈], F스st트r Th스n Goku [T트스M]
+BUILT.forEach(m=>{if(['b:트:E','b:드:C','b:쓰:M','b:슈:A','b:스:A'].includes(m.id))m.seen=1});STACK.forEach(m=>m.langs=['ko']);
+const langsOf=m=>m.langs||[m.lang||'ko'];
+
+// Naming rules per account language. Japanese and Taiwan character-name rules are from the Guild Wars Wiki;
+// their guild name and tag rules aren't published, so those follow the character-name rules as a best guess.
+const LANG={
+  ko:{name:'Korean',re:/[\uac00-\ud7a3]/,w:1,digits:true,spaces:true,lim:{tag:[2,4],name:[3,19],guild:[3,31]},
+    rules:{tag:'<b>Korean guild tags:</b> 2 to 4 characters. Numbers are allowed alongside a Korean character.',
+      name:'<b>Korean character names:</b> up to 19 characters. Numbers are allowed alongside a Korean character.',
+      guild:'<b>Korean guild names:</b> up to 31 characters including spaces. Numbers are allowed alongside a Korean character.'}},
+  ja:{name:'Japanese',re:/[\u3007\u3040-\u30ff\u3400-\u9fff]/,w:2,digits:false,spaces:false,lim:{tag:[2,4],name:[4,16],guild:[3,31]},
+    rules:{tag:'<b>Japanese guild tags:</b> 2 to 4 characters, no numbers. Each Japanese character counts as 1 here: a real Japanese tag, [アuma], fits 4.',
+      name:'<b>Japanese character names</b> (official rules): 4 to 16 characters, each Japanese character counts as 2, at least one Japanese character, no spaces and no numbers.',
+      guild:'<b>Japanese guild names:</b> up to 31 characters including spaces, no numbers. Not officially documented: assumes each Japanese character counts as 1, as in guild tags.'}},
+  zh:{name:'Traditional Chinese',re:/[\u3007\u3400-\u9fff]/,w:2,digits:false,spaces:false,lim:{tag:[2,4],name:[3,16],guild:[3,31]},
+    rules:{tag:'<b>Traditional Chinese guild tags:</b> 2 to 4 characters, no numbers. Each Chinese character counts as 1 here: a real Japanese tag, [アuma], fits 4.',
+      name:'<b>Traditional Chinese character names</b> (official rules): 3 to 16 characters, each Chinese character counts as 2, at least one Chinese character, no spaces and no numbers.',
+      guild:'<b>Traditional Chinese guild names:</b> up to 31 characters including spaces, no numbers. Not officially documented: assumes each Chinese character counts as 1, as in guild tags.'}}
+};
+// Japanese and Chinese characters count as 2 only in character names (official rule). A real Japanese tag,
+// [アuma], fits 4 places, so in guild tags and guild names each character counts as 1.
+const wt=(lang,mode)=>mode==='name'?LANG[lang].w:1;
+const wlen=(text,lang,mode)=>[...text].reduce((n,c)=>n+(LANG[lang].re.test(c)?wt(lang,mode):1),0);
+
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let custom=[],marks={};
+const LS='hangul-lookalikes-v1';
+try{const d=JSON.parse(localStorage.getItem(LS)||'{}');custom=d.custom||[];marks=d.marks||{}}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify({custom,marks}))}catch(e){}};
+
+const opt=()=>({lang:document.querySelector('input[name=lang]:checked').value,mode:$('mode-guild').checked?'guild':'tag',num:$('opt-num').checked,weak:$('opt-weak').checked,stack:$('opt-stack').checked,sort:$('sort').value});
+const isHan=g=>/[\uac00-\ud7a3\u3131-\u318e]/.test(g);
+
+function active(o){
+  const ko=o.lang==='ko';
+  return [...BUILT,...HAN,...KANA,...custom,...(o.stack&&ko?STACK:[])].filter(m=>langsOf(m).includes(o.lang)&&marks[m.id]!=='bad'&&((o.num&&ko)||m.k!=='n')&&(o.weak||m.q==='s'||marks[m.id]==='good'));
+}
+
+function solve(raw,o){
+  const W=raw.toUpperCase().replace(/[^A-Z0-9 ]/g,'').replace(/\s+/g,' ').trim();
+  if(!W)return {list:[],word:''};
+  const L0=LANG[o.lang];
+  const tag=o.mode==='tag',src=tag||(o.mode==='name'&&!L0.spaces)?W.replace(/ /g,''):W,n=src.length,ms=active(o),K=160,cost=tag?4:0;
+  const memo=Array(n+1);memo[n]=[{p:[],s:0}];
+  for(let i=n-1;i>=0;i--){
+    const ch=src[i],start=i===0||src[i-1]===' ',c=[];
+    const add=(part,j)=>{for(const r of memo[j])c.push({p:[part,...r.p],s:r.s+part.v})};
+    if(ch===' ')add({t:' ',sp:1,v:0},i+1);
+    else{
+      // numbers you type stay as they are where the account allows them; elsewhere only a look-alike can stand in
+      if(/[0-9]/.test(ch)){if(L0.digits)add({t:ch,lit:1,v:-cost},i+1)}
+      else add({t:ch,e:1,st:start,v:-cost},i+1);
+      for(const m of ms){
+        if(!src.startsWith(m.r,i))continue;
+        const good=marks[m.id]==='good'||!!m.seen,L=m.r.length;
+        let v;
+        if(tag){
+          const per=m.k==='n'?2:m.k==='s'?(m.q==='s'||good?2.6:1.4):(m.q==='s'||good?3:1.5);
+          v=per*L+(good?1:0)-cost;
+        }else if(m.k==='s'){
+          v=(m.q==='s'||good?1:.5)*((start?2.5:0)+.5*L)-1.5;
+        }else if(m.k==='n'){
+          v=-.4;
+        }else{
+          const q=m.q==='s'||good?1:.5;
+          v=q*((start?4:0)+(L>=2?2*L:0)+(m.lc&&!start?1.5:0)+(!start&&L<2&&!m.lc?-.6:0))+(good?(o.mode==='guild'?1.5:.5):0); // in guild names, proven look-alikes are worth using mid-word
+        }
+        add({t:m.g,m,v},i+L);
+      }
+    }
+    c.sort((a,b)=>b.s-a.s);memo[i]=c.slice(0,K);
+  }
+  const seen=new Set(),list=[];
+  for(const r of memo[0]){
+    const text=r.p.map(p=>p.e?(tag||p.st?p.t:p.t.toLowerCase()):p.t).join('');
+    if(seen.has(text))continue;seen.add(text);
+    const han=r.p.filter(p=>p.m&&L0.re.test(p.m.g)).length,nums=r.p.filter(p=>p.m&&p.m.k==='n').length;
+    if(!han)continue;
+    list.push({text,parts:r.p,s:r.s,han,nums,len:wlen(text,o.lang,o.mode)});
+  }
+  return {list,word:src.length<W.length&&!tag?src:W,noDigits:!L0.digits&&/[0-9]/.test(W)&&!list.length};
+}
+
+// Best tag for a guild: the typed tag word, or the guild's initials, run through tag mode.
+function guildTag(word,o){
+  let src=$('gtag').value.trim();
+  if(!src){const w=word.split(' ').filter(Boolean);if(w.length<2)return null;src=w.map(x=>x[0]).join('')}
+  const t=solve(src,{...o,mode:'tag'}).list.filter(r=>r.len>=2&&r.len<=4).sort((a,b)=>b.s-a.s)[0];
+  if(t)return t.text;
+  const plain=src.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  // a tag with a number needs a Korean character, so a plain one can't have numbers
+  return plain.length>=2&&plain.length<=4&&!/[0-9]/.test(plain)?plain:null;
+}
+
+function render(){
+  const o=opt(),res=solve($('word').value,o),{list,word}=res,tag=o.mode==='tag',guild=o.mode==='guild',[min,max]=LANG[o.lang].lim[o.mode],ko=o.lang==='ko';
+  document.body.dataset.lang=o.lang;
+  $('rules').innerHTML=LANG[o.lang].rules[o.mode];
+  for(const [id,lab] of [['opt-num','opt-num-l'],['opt-stack','opt-stack-l']]){$(id).disabled=!ko;$(lab).classList.toggle('off',!ko);$(lab).title=ko?'':'Korean accounts only'}
+  $('gtagrow').hidden=!guild;
+  const gt=guild?guildTag(word,o):null;
+  let fit=list.filter(r=>r.len<=max&&r.len>=min),over=false;
+  if(!fit.length&&list.length){fit=[...list].sort((a,b)=>a.len-b.len||b.s-a.s).slice(0,6);over=true}
+  const by={best:(a,b)=>b.s-a.s,han:(a,b)=>b.han-a.han||b.s-a.s,short:(a,b)=>a.len-b.len||b.s-a.s}[o.sort];
+  if(!over)fit.sort(by);
+  fit=fit.slice(0,48);
+  const st=$('status');
+  if(!word){st.textContent='Type a word above.';$('out').innerHTML='';return}
+  if(res.noDigits){st.textContent=LANG[o.lang].name+' accounts can\'t use real numbers, so the finder swaps them for look-alikes (〇 for 0, 丨 for 1, フ for 7 and so on), but it has none for some of the numbers you typed'+(opt().weak?'':' unless you turn on "needs testing" look-alikes')+'. Otherwise take them out, or switch to Korean.';$('out').innerHTML='';return}
+  if(!fit.length){st.textContent=/[0-9]/.test(word)?'"'+word+'" has a number, and Guild Wars only allows numbers alongside a Korean character, but none of its letters have a Korean look-alike. Add a word with letters like E, A, C, O, L or M, or turn on "needs testing" look-alikes.':'No '+LANG[o.lang].name+' look-alikes fit "'+word+'".'+(ko?' Try turning on numbers or "needs testing" look-alikes.':' Try turning on "needs testing" look-alikes. '+LANG[o.lang].name+' has look-alikes for letters like O, I, U, Y, Z, C, T, H, X and L.');$('out').innerHTML='';return}
+  st.innerHTML=over?'<span class="long">Nothing fits in '+max+' characters'+(wt(o.lang,o.mode)>1?' (each '+LANG[o.lang].name+' character counts as 2)':'')+'.</span> Here are the shortest versions:':esc(fit.length+(fit.length===48?'+':'')+' ways to write "'+word+'" as a '+({tag:'guild tag',name:'character name',guild:'guild name'})[o.mode]+'.')+(gt?' Paired with the tag <b class="k">['+esc(gt)+']</b> <button class="cp" id="cptag">Copy tag</button>':'');
+  if(gt)$('cptag').onclick=e=>{const b=e.target;navigator.clipboard.writeText(gt).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy tag',1400)}).catch(()=>{b.textContent=gt})};
+  $('out').innerHTML=fit.map((r,i)=>{
+    const chips=r.parts.filter(p=>p.m).map(p=>{const good=marks[p.m.id]==='good'||!!p.m.seen;return '<span class="chip'+(p.m.q==='w'&&!good?' w':'')+(good?' g':'')+'"'+(p.m.x?' title="Outside this language\'s standard character set: the game may not accept it"':'')+'><span class="k">'+esc(p.m.g)+'</span> = '+esc(p.m.disp||p.m.r)+(p.m.x?' ⚠':'')+(good?' ✓':'')+'</span>'}).join('');
+    const pv=tag?'Name <span class="tg">['+esc(r.text)+']</span>':guild?esc(r.text)+(gt?' <span class="tg">['+esc(gt)+']</span>':''):esc(r.text);
+    return '<div class="card"><div class="plate"><span class="pv">'+pv+'</span></div><div class="b"><div class="chips">'+chips+'</div><div class="ft"><span'+(r.len>max?' class="long"':'')+'>'+r.len+' / '+max+' characters</span><button class="cp" data-i="'+i+'">Copy</button></div></div></div>';
+  }).join('');
+  $('out').onclick=e=>{const b=e.target.closest('.cp');if(!b)return;const t=fit[+b.dataset.i].text;
+    navigator.clipboard.writeText(t).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1400)}).catch(()=>{b.textContent=t})};
+}
+
+function renderLib(){
+  const q=$('libq').value.trim().toUpperCase();
+  const lang=opt().lang;
+  $('lib-stack').parentElement.hidden=lang!=='ko';
+  $('add-gl').textContent=lang==='ko'?'Korean or number':lang==='ja'?'Japanese character':'Chinese character';
+  $('add-g').placeholder=lang==='ko'?'e.g. 퍼':lang==='ja'?'e.g. ロ':'e.g. 口';
+  const all=[...BUILT,...HAN,...KANA,...custom,...($('lib-stack').checked&&lang==='ko'?STACK:[])].filter(m=>langsOf(m).includes(lang)).filter(m=>!q||m.r.includes(q)||m.g.includes($('libq').value.trim()));
+  $('libbody').innerHTML=all.map(m=>{
+    const v=marks[m.id]||'';
+    return '<tr><td class="gl">'+esc(m.g)+'</td><td>'+esc(m.disp||m.r)+(m.lc?' <small>(lowercase)</small>':'')+'</td><td>'+(m.k==='n'?'Number':m.k==='s'?'Stacked':/[\u3040-\u30ff]/.test(m.g)?'Kana':/[\u3400-\u9fff]/.test(m.g)?'Han character':'Korean')+(m.b?'':' · yours')+'</td><td'+(m.seen?'>✓ Seen in game':m.x?' class="weak">⚠ May not be accepted':m.q==='w'?' class="weak">Needs testing':'>Strong')+'</td><td><span class="st" data-id="'+esc(m.id)+'"><button class="ok" aria-pressed="'+(v==='good')+'" data-v="good">Works</button><button class="no" aria-pressed="'+(v==='bad')+'" data-v="bad">Doesn\'t work</button><button aria-pressed="'+(v==='')+'" data-v="">Untested</button></span></td><td>'+(m.b?'':'<button class="del" data-id="'+esc(m.id)+'">Remove</button>')+'</td></tr>';
+  }).join('');
+}
+
+function setMark(id,v){
+  if(v)marks[id]=v;else delete marks[id];
+  saveLocal();renderLib();render();
+}
+
+$('libbody').addEventListener('click',e=>{
+  const b=e.target.closest('.st button');
+  if(b){setMark(b.parentElement.dataset.id,b.dataset.v);return}
+  const d=e.target.closest('.del');
+  if(d){const id=d.dataset.id;custom=custom.filter(m=>m.id!==id);delete marks[id];saveLocal();renderLib();render()}
+});
+
+$('addform').addEventListener('submit',e=>{
+  e.preventDefault();
+  const g=$('add-g').value.trim(),r=$('add-r').value.toUpperCase().replace(/[^A-Z0-9]/g,''),msg=$('addmsg');
+  if(!g||!r){msg.textContent='Enter the character and the letters it reads as.';return}
+  const lang=opt().lang;
+  if(lang==='ko'){
+    if(/[\u3131-\u318e\u1100-\u11ff]/.test(g)){msg.textContent='Guild Wars needs full Korean syllables (like 이), not single letters (like ㅇ).';return}
+    if(!/^([\uac00-\ud7a3]+|[0-9]+)$/.test(g)){msg.textContent='Use complete Korean syllables or numbers.';return}
+  }else if(lang==='ja'){
+    if(!/^[\u3007\u3040-\u30ff\u3400-\u9fff]+$/.test(g)){msg.textContent='Use Japanese characters (kana or kanji). Japanese accounts can\'t use numbers.';return}
+  }else if(!/^[\u3007\u3400-\u9fff]+$/.test(g)){msg.textContent='Use Traditional Chinese characters. Taiwan accounts can\'t use numbers or Japanese kana.';return}
+  const id='c:'+lang+':'+g+':'+r;
+  if([...BUILT,...HAN,...KANA,...custom].some(m=>langsOf(m).includes(lang)&&m.g===g&&m.r===r)){msg.textContent='That one is already in the library.';return}
+  const m={id,g,r,q:$('add-q').value,lc:$('add-lc').checked,k:/^[0-9]+$/.test(g)?'n':'h',lang,...(/^[0-9]$/.test(r)?{dig:1}:{})};
+  custom.push(m);saveLocal();renderLib();render();
+  msg.textContent='Added '+g+' = '+r+'.';
+  $('add-g').value='';$('add-r').value='';$('add-lc').checked=false;
+});
+
+['word','opt-num','opt-weak','opt-stack','sort','lang-ko','lang-ja','lang-zh','mode-tag','mode-guild','gtag'].forEach(i=>$(i).addEventListener(i==='word'||i==='gtag'?'input':'change',render));
+$('libq').addEventListener('input',renderLib);
+['lang-ko','lang-ja','lang-zh'].forEach(i=>$(i).addEventListener('change',renderLib));
+$('lib-stack').addEventListener('change',renderLib);
+$('stackn').textContent=STACK.length;
+
+const EX=[['gold sellers inc','guild'],['the exploit club','guild'],['cheat code legion','guild'],['ecto farmers','guild'],['lich hunters','guild'],['cheat','tag'],['glitch','tag'],['ecto','tag'],['lich','tag']];
+const EXM={};EX.forEach(([w,m])=>EXM[w]=m);
+$('examples').insertAdjacentHTML('beforeend',EX.map(([w])=>'<button type="button" data-w="'+w+'">'+w+'</button>').join(''));
+$('examples').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  $('word').value=b.dataset.w;$('gtag').value='';$('mode-'+EXM[b.dataset.w]).checked=true;render()});
+
+render();renderLib();
+
+}
+</script>
+</body>
+</html>
