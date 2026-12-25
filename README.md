@@ -1,10 +1,12 @@
-# Hangul look-alike finder
+# Guild Name Forge
+
+**Use it now:** https://newman3000.github.io/guild-name-forge/
 
 A single-page tool for spelling English words in Guild Wars guild tags and character names using Korean (Hangul) syllables and numbers that look like Latin letters, e.g. `대347` → CHEAT, `트둥` → ECTO, `쓰esmer` → Mesmer.
 
 ## Use
 
-Open `index.html` in a browser. Type a word, choose **Guild tag** (2–4 characters), **Character name** (max 19) or **Guild name** (max 31, including spaces), and pick from the ranked suggestions.
+Open the site above, or `index.html` from this folder, in a browser. Type a word, choose **Guild tag** (2–4 characters), **Character name** (max 19) or **Guild name** (max 31, including spaces), and pick from the ranked suggestions.
 
 - **Look-alikes**: single letters (트 = E), pairs (대 = CH, 시 = AI/AL), stacked syllables read top to bottom (둥 = C/T/O) and numbers (3 = E, 7 = T).
 - **Library**: mark each look-alike as working or not in game, and add your own. Marks are kept in the browser's local storage.
@@ -18,7 +20,7 @@ Open `index.html` in a browser. Type a word, choose **Guild tag** (2–4 charact
 
 ## Versions
 
-- `index.html`: the full finder (guild tags, character names and guild names).
+- `index.html`: the full tool (guild tags, character names and guild names).
 - `guild-names.html`: guild-only version with just the guild name and guild tag modes.
 
 ## Languages
@@ -46,12 +48,8 @@ Real names that show these look-alikes working:
 
 These are marked "✓ Seen in game" in the library. Japanese and Chinese accounts can't use real numbers, so the finder swaps typed numbers for look-alikes (〇 = 0, 丨 = 1, フ = 7).
 
-## Hosting on GitHub Pages
+## Hosting
 
-The site is plain HTML with no build step or server.
-
-1. Push this folder to a public GitHub repo.
-2. Go to **Settings > Pages**, choose **Deploy from a branch**, then `main` and `/ (root)`.
-3. The site appears at `https://<username>.github.io/<repo-name>/`, with the guild-only version at `/guild-names.html`.
+The site is plain HTML with no build step or server. GitHub Pages publishes it from the `main` branch, so pushing to `main` updates https://newman3000.github.io/guild-name-forge/. The guild-only version is at https://newman3000.github.io/guild-name-forge/guild-names.html.
 
 Library marks and additions are saved per browser and per site address, so they don't follow you between devices or addresses.
